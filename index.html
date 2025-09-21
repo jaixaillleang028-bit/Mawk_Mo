@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mawk MO AI Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom styles for the sleek chat UI */
+        .chat-container {
+            position: relative;
+            background-color: #F8FAFC;
+            border-radius: 1rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-messages {
+            flex-grow: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        .message-user {
+            background-color: #E2E8F0;
+            color: #2D3748;
+            border-radius: 1rem;
+            border-bottom-right-radius: 0.25rem;
+            padding: 0.75rem 1.25rem;
+            max-width: 70%;
+            align-self: flex-end;
+        }
+        .message-bot {
+            background-color: white;
+            color: #2D3748;
+            border-radius: 1rem;
+            border-bottom-left-radius: 0.25rem;
+            padding: 0.75rem 1.25rem;
+            max-width: 70%;
+            align-self: flex-start;
+        }
+        .message-container {
+            display: flex;
+            justify-content: flex-start;
+            margin-bottom: 1rem;
+        }
+        .message-container.user {
+            justify-content: flex-end;
+        }
+        /* Mobile-first approach: adjust styles for larger screens */
+        @media (min-width: 640px) {
+            .chat-container {
+                max-width: 60%;
+            }
+        }
+        /* Dark theme styles */
+        .dark-theme {
+            background-color: #1a202c;
+            color: #F8FAFC;
+        }
+        .dark-theme .chat-container {
+            background-color: #2D3748;
+        }
+        .dark-theme .message-user {
+            background-color: #4A5568;
+            color: #F8FAFC;
+        }
+        .dark-theme .message-bot {
+            background-color: #1a202c;
+            color: #F8FAFC;
+        }
+        /* Blue theme styles */
+        .blue-theme {
+            background-color: #1a365d;
+            color: #E2E8F0;
+        }
+        .blue-theme .chat-container {
+            background-color: #2c5282;
+        }
+        .blue-theme .message-user {
+            background-color: #3182CE;
+            color: white;
+        }
+        .blue-theme .message-bot {
+            background-color: #4299E1;
+            color: white;
+        }
+        /* Green theme styles */
+        .green-theme {
+            background-color: #1c4532;
+            color: #E2E8F0;
+        }
+        .green-theme .chat-container {
+            background-color: #2f855a;
+        }
+        .green-theme .message-user {
+            background-color: #38A169;
+            color: white;
+        }
+        .green-theme .message-bot {
+            background-color: #48BB78;
+            color: white;
+        }
+        /* Styles for the homepage */
+        .homepage-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .card {
+            background-color: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .btn-primary {
+            background-color: #3B82F6; /* Blue-600 */
+            color: white;
+            padding: 1rem 2.5rem;
+            border-radius: 9999px; /* Pill shape */
+            font-weight: 600;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #2563EB; /* Blue-700 */
+            transform: translateY(-2px);
+        }
+        .chat-initial-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 2rem;
+            transition: opacity 0.3s;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 transition-colors duration-300">
+
+    <!-- Homepage Container -->
+    <div id="homepage-container" class="homepage-container p-4">
+        <div class="card p-8 md:p-12 text-center max-w-lg mx-auto">
+            <div class="flex flex-col items-center mb-6">
+                <img src="https://i.pinimg.com/1200x/2b/8f/c1/2b8fc1caf1a4c1c2730099d59e59ed52.jpg" alt="AI Icon" class="rounded-full w-24 h-24 mb-4">
+                <h1 class="text-4xl font-bold text-gray-800">Mawk MO</h1>
+            </div>
+            <p class="text-lg text-gray-600 mb-8">
+                ၶိူင်ႈၸႂ်ႉၵၢၼ်ဢၼ်ၸွႆႈၶိုၼ်ႈၶူတ်ႇၵူႈလွင်ႈလွင်ႈ မိူင်းပၢင်လူင်
+            </p>
+            <button id="start-chat-btn" class="btn-primary inline-block">
+                ႁဝ်းမႃးၸႂ်ႉၵၼ်ၶႃႈ
+            </button>
+        </div>
+    </div>
+
+    <!-- Chatbot Container (Initially hidden) -->
+    <div id="chatbot-container" class="hidden flex items-center justify-center min-h-screen p-4">
+        <div class="chat-container w-full max-w-4xl h-[90vh]">
+            <!-- Header Section -->
+            <header class="bg-white p-4 flex items-center justify-between border-b border-gray-200">
+                <!-- Left: Back Button -->
+                <button id="go-home-btn" class="text-gray-500 hover:text-gray-700 transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </button>
+
+                <!-- Center: Logo and Title -->
+                <div id="header-logo" class="flex-grow flex justify-center items-center space-x-2">
+                    <img src="https://i.pinimg.com/1200x/2b/8f/c1/2b8fc1caf1a4c1c2730099d59e59ed52.jpg" alt="AI Icon" class="rounded-full w-10 h-10">
+                    <div class="font-bold text-lg">Mawk MO</div>
+                </div>
+
+                <!-- Right: Settings Dropdown -->
+                <div class="relative">
+                    <button id="settings-btn" class="text-gray-500 hover:text-gray-700 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.608 3.292 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </button>
+                    <div id="settings-menu" class="absolute hidden right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-10">
+                        <button id="new-chat-btn" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">+ New Chat</button>
+                        <button id="themes-btn" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Themes</button>
+                        <button id="temperature-btn" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Temperature</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Chat Messages Area -->
+            <main class="chat-messages flex flex-col pt-8" id="chat-messages-container">
+                <!-- Initial state UI -->
+                <div id="chat-initial-state" class="chat-initial-state">
+                    <img src="https://i.pinimg.com/1200x/2b/8f/c1/2b8fc1caf1a4c1c2730099d59e59ed52.jpg" alt="AI Icon" class="rounded-full w-24 h-24 mb-4">
+                    <h2 class="text-4xl font-bold text-gray-800">Mawk MO</h2>
+                    <p class="text-lg text-gray-600 mt-4">
+                         🙏 မႂ်ႇသုင် ပီႈ၊ ၼွင်ႉ၊ ဢူၺ်းၵေႃႉ 🙏
+                    </p>
+                </div>
+                <!-- Messages will be dynamically appended here by JavaScript -->
+            </main>
+
+            <!-- Floating Input Section -->
+            <footer class="p-4">
+                <div class="relative w-full max-w-3xl mx-auto">
+                    <input type="text" id="user-input" placeholder="တႅမ်ႈတီႈၼႆႉၶႃႈ..." class="w-full p-4 pl-12 pr-28 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-lg">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    </span>
+                    <button id="send-btn" class="absolute right-4 top-1/2 -translate-y-1/2 bg-blue-600 text-white p-2 rounded-full shadow-lg hover:bg-blue-700 transition transform active:scale-95">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"></path></svg>
+                    </button>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Themes Selection Modal -->
+    <div id="themes-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-80">
+            <h3 class="text-xl font-bold mb-4">Choose a Theme</h3>
+            <div class="space-y-4">
+                <button id="light-theme-btn" class="w-full py-2 px-4 rounded-md text-left bg-gray-100 text-gray-800 hover:bg-gray-200 transition-colors">Light Mode</button>
+                <button id="dark-theme-btn" class="w-full py-2 px-4 rounded-md text-left bg-gray-800 text-white hover:bg-gray-700 transition-colors">Dark Mode</button>
+                <button id="blue-theme-btn" class="w-full py-2 px-4 rounded-md text-left bg-blue-600 text-white hover:bg-blue-700 transition-colors">Blue Mode</button>
+                <button id="green-theme-btn" class="w-full py-2 px-4 rounded-md text-left bg-green-600 text-white hover:bg-green-700 transition-colors">Green Mode</button>
+            </div>
+            <button id="close-themes-modal" class="absolute top-2 right-2 text-gray-500 hover:text-gray-800">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Temperature Modal -->
+    <div id="temperature-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-80">
+            <h3 class="text-xl font-bold mb-4">Set Temperature</h3>
+            <div class="mb-4">
+                <label for="temp-slider" class="block text-sm font-medium text-gray-700">Value: <span id="temp-value" class="font-bold text-lg">0.5</span></label>
+                <input type="range" id="temp-slider" min="0" max="1" step="0.1" value="0.5" class="w-full mt-2 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+            </div>
+            <button id="close-temp-modal" class="w-full py-2 px-4 rounded-md text-center bg-blue-600 text-white hover:bg-blue-700 transition-colors">Close</button>
+        </div>
+    </div>
+
+    <!-- JavaScript for Chat Functionality -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const homepageContainer = document.getElementById('homepage-container');
+            const chatbotContainer = document.getElementById('chatbot-container');
+            const startChatBtn = document.getElementById('start-chat-btn');
+            const goHomeBtn = document.getElementById('go-home-btn');
+
+            const chatMessagesContainer = document.getElementById('chat-messages-container');
+            const chatInitialState = document.getElementById('chat-initial-state');
+            const userInput = document.getElementById('user-input');
+            const sendBtn = document.getElementById('send-btn');
+            const settingsBtn = document.getElementById('settings-btn');
+            const settingsMenu = document.getElementById('settings-menu');
+            const newChatBtn = document.getElementById('new-chat-btn');
+            const themesBtn = document.getElementById('themes-btn');
+            const temperatureBtn = document.getElementById('temperature-btn');
+
+            const themesModal = document.getElementById('themes-modal');
+            const lightThemeBtn = document.getElementById('light-theme-btn');
+            const darkThemeBtn = document.getElementById('dark-theme-btn');
+            const blueThemeBtn = document.getElementById('blue-theme-btn');
+            const greenThemeBtn = document.getElementById('green-theme-btn');
+            const closeThemesModal = document.getElementById('close-themes-modal');
+
+            const temperatureModal = document.getElementById('temperature-modal');
+            const tempSlider = document.getElementById('temp-slider');
+            const tempValueSpan = document.getElementById('temp-value');
+            const closeTempModalBtn = document.getElementById('close-temp-modal');
+
+            let currentTemperature = 0.5;
+
+            // Function to show the chatbot and hide the homepage
+            function showChatbot() {
+                homepageContainer.classList.add('hidden');
+                homepageContainer.classList.remove('flex');
+                chatbotContainer.classList.remove('hidden');
+                chatbotContainer.classList.add('flex');
+            }
+
+            // Function to show the homepage and hide the chatbot
+            function showHomepage() {
+                homepageContainer.classList.remove('hidden');
+                homepageContainer.classList.add('flex');
+                chatbotContainer.classList.add('hidden');
+                chatbotContainer.classList.remove('flex');
+            }
+
+            // Function to show initial chat state
+            function showInitialState() {
+                chatInitialState.classList.remove('hidden');
+            }
+
+            // Function to hide initial chat state
+            function hideInitialState() {
+                chatInitialState.classList.add('hidden');
+            }
+
+            // Add event listeners for navigation
+            startChatBtn.addEventListener('click', showChatbot);
+            goHomeBtn.addEventListener('click', showHomepage);
+
+            // Function to apply a selected theme
+            function applyTheme(themeName) {
+                document.body.classList.remove('dark-theme', 'blue-theme', 'green-theme');
+
+                if (themeName === 'dark') {
+                    document.body.classList.add('dark-theme');
+                } else if (themeName === 'blue') {
+                    document.body.classList.add('blue-theme');
+                } else if (themeName === 'green') {
+                    document.body.classList.add('green-theme');
+                }
+            }
+
+            // Function to add a new message to the chat
+            function appendMessage(sender, message) {
+                const messageElement = document.createElement('div');
+                messageElement.classList.add('message-container');
+
+                if (sender === 'user') {
+                    messageElement.classList.add('user');
+                    messageElement.innerHTML = `
+                        <div class="message-user">
+                            <p>${message}</p>
+                        </div>
+                    `;
+                } else if (sender === 'bot') {
+                    messageElement.classList.add('bot');
+                    messageElement.innerHTML = `
+                        <div class="message-bot">
+                            <p>${message}</p>
+                        </div>
+                    `;
+                }
+
+                chatMessagesContainer.appendChild(messageElement);
+                chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+            }
+
+            // Function to send the message to the backend
+            async function sendMessage() {
+                const message = userInput.value.trim();
+                if (message === '') return;
+
+                hideInitialState();
+
+                appendMessage('user', message);
+                userInput.value = '';
+
+                // Add a temporary loading message from the bot
+                const loadingElement = document.createElement('div');
+                loadingElement.className = 'message-container bot';
+                loadingElement.innerHTML = `
+                    <div id="loading-indicator" class="message-bot">
+                        <p>...တိုၵ်ႉထတ်းထွင်... (Loading...)</p>
+                    </div>
+                `;
+                chatMessagesContainer.appendChild(loadingElement);
+                chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+
+                try {
+                    const response = await fetch('/chat', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ message: message, temperature: currentTemperature })
+                    });
+                    const data = await response.json();
+
+                    // Remove the loading message
+                    const loadingIndicator = document.getElementById('loading-indicator');
+                    if (loadingIndicator) {
+                        loadingIndicator.remove();
+                    }
+
+                    // Append the AI's response
+                    appendMessage('bot', data.response);
+
+                } catch (error) {
+                    console.error('Error:', error);
+                    const loadingIndicator = document.getElementById('loading-indicator');
+                    if (loadingIndicator) {
+                        loadingIndicator.remove();
+                    }
+                    appendMessage('bot', "မီးပၼ်ႁႃ တႃႇၵၢၼ်ၶဝ်ႈပိုင်ႈႁူမ်ႇၸွႆႈၵၼ်..."); // Shan: There is a problem with the connection...
+                }
+            }
+
+            // Toggle settings menu visibility
+            settingsBtn.addEventListener('click', () => {
+                settingsMenu.classList.toggle('hidden');
+            });
+
+            // Hide the menu when clicking outside of it
+            document.addEventListener('click', (event) => {
+                if (!settingsBtn.contains(event.target) && !settingsMenu.contains(event.target) && !themesModal.contains(event.target) && !temperatureModal.contains(event.target)) {
+                    settingsMenu.classList.add('hidden');
+                }
+            });
+
+            // Handle New Chat functionality
+            newChatBtn.addEventListener('click', () => {
+                chatMessagesContainer.innerHTML = '';
+                showInitialState();
+                settingsMenu.classList.add('hidden');
+            });
+
+            // Handle Themes functionality - Show the modal
+            themesBtn.addEventListener('click', () => {
+                themesModal.classList.remove('hidden');
+                settingsMenu.classList.add('hidden');
+            });
+
+            // Close themes modal
+            closeThemesModal.addEventListener('click', () => {
+                themesModal.classList.add('hidden');
+            });
+
+            // Theme selection buttons
+            lightThemeBtn.addEventListener('click', () => {
+                applyTheme('light');
+                themesModal.classList.add('hidden');
+            });
+            darkThemeBtn.addEventListener('click', () => {
+                applyTheme('dark');
+                themesModal.classList.add('hidden');
+            });
+            blueThemeBtn.addEventListener('click', () => {
+                applyTheme('blue');
+                themesModal.classList.add('hidden');
+            });
+            greenThemeBtn.addEventListener('click', () => {
+                applyTheme('green');
+                themesModal.classList.add('hidden');
+            });
+
+            // Handle Temperature functionality - Show the modal
+            temperatureBtn.addEventListener('click', () => {
+                temperatureModal.classList.remove('hidden');
+                settingsMenu.classList.add('hidden');
+                // Set slider value and display to current temperature
+                tempSlider.value = currentTemperature;
+                tempValueSpan.textContent = currentTemperature.toFixed(1);
+            });
+
+            // Update temperature value when slider is moved
+            tempSlider.addEventListener('input', (event) => {
+                currentTemperature = parseFloat(event.target.value);
+                tempValueSpan.textContent = currentTemperature.toFixed(1);
+            });
+
+            // Close temperature modal
+            closeTempModalBtn.addEventListener('click', () => {
+                temperatureModal.classList.add('hidden');
+            });
+
+            sendBtn.addEventListener('click', sendMessage);
+            userInput.addEventListener('keypress', (event) => {
+                if (event.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
